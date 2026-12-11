@@ -37,6 +37,7 @@ const renderProducts = () => `
       <select id="productCategory" required>
         <option>비급여</option>
         <option value="PURCHASE">구매재료</option>
+        <option>약물</option>
         <option>인체조직</option>
         <option value="ANCHOR">ANCHOR&etc</option>
         <option value="URO_LANDING">URO 랜딩</option>
@@ -126,11 +127,11 @@ const bindProducts = () => {
   const markProductFormDirty = () => setProductFormDirty?.(true);
   const syncProductFields = () => {
     const category = document.getElementById("productCategory").value;
-    const purchaseMaterial = category === "PURCHASE";
+    const purchaseMaterial = ["PURCHASE", "약물"].includes(category);
     const companySelect = document.getElementById("productCompany");
     const companyHelp = document.getElementById("productCompanyHelp");
     document.getElementById("productCompanyWrap").style.display = category === "비급여" || purchaseMaterial ? "none" : "block";
-    document.getElementById("productOrderCodeWrap").style.display = "block";
+    document.getElementById("productOrderCodeWrap").style.display = category === "약물" ? "none" : "block";
     document.getElementById("productSubcategoryWrap").style.display = category === "ANCHOR" ? "block" : "none";
     document.getElementById("productLandingWrap").style.display = category === "비급여" || purchaseMaterial ? "none" : "block";
     document.getElementById("productVendorManagedWrap").style.display = category === "인체조직" ? "block" : "none";
@@ -190,16 +191,17 @@ const bindProducts = () => {
     event.preventDefault();
     const id = document.getElementById("productId").value || uid();
     const category = document.getElementById("productCategory").value;
-    if (category !== "비급여" && category !== "PURCHASE" && !implantVendors().length) {
+    if (!["비급여", "PURCHASE", "약물"].includes(category) && !implantVendors().length) {
       alert("비급여 외 제품은 임플란트 업체를 먼저 등록해야 제품등록 할 수 있습니다.");
       return;
     }
-    if (category !== "비급여" && category !== "PURCHASE" && !document.getElementById("productCompany").value.trim()) {
+    if (!["비급여", "PURCHASE", "약물"].includes(category) && !document.getElementById("productCompany").value.trim()) {
       alert("비급여 외 제품은 임플란트 업체를 선택해 주세요.");
       return;
     }
     const selectedCompanyValue = document.getElementById("productCompany").value.trim();
-    const selectedCompanyVendor = category === "비급여" || category === "PURCHASE" ? null : implantVendorById(selectedCompanyValue);
+    const ordinaryProduct = ["비급여", "PURCHASE", "약물"].includes(category);
+    const selectedCompanyVendor = ordinaryProduct ? null : implantVendorById(selectedCompanyValue);
     const existingProduct = productById(id);
     const orderCode = document.getElementById("productOrderCode").value.trim();
     const stockUnit = document.getElementById("productStockUnit").value.trim();
@@ -221,12 +223,12 @@ const bindProducts = () => {
       name: document.getElementById("productName").value.trim(),
       orderCode, stockUnit, orderUnit, unitsPerOrder, stockConfirmed,
       purchaseName: existingProduct?.orderCode ? document.getElementById("productName").value.trim() : (orderCode ? document.getElementById("productName").value.trim() : ""),
-      company: category === "비급여" || category === "PURCHASE" ? "" : (selectedCompanyVendor?.name || selectedCompanyValue),
-      companyVendorId: category === "비급여" || category === "PURCHASE" ? "" : (selectedCompanyVendor?.id || ""),
+      company: ordinaryProduct ? "" : (selectedCompanyVendor?.name || selectedCompanyValue),
+      companyVendorId: ordinaryProduct ? "" : (selectedCompanyVendor?.id || ""),
       subcategory: category === "ANCHOR" ? document.getElementById("productSubcategory").value : "",
       stock: num(document.getElementById("productStock").value),
       warningStock: num(document.getElementById("productWarning").value),
-      landingQty: category === "비급여" || category === "PURCHASE" ? 0 : num(document.getElementById("productLanding").value),
+      landingQty: ordinaryProduct ? 0 : num(document.getElementById("productLanding").value),
       vendorManaged: category === "인체조직" && document.getElementById("productVendorManaged").checked,
       roomStocked: category === "비급여" && document.getElementById("productRoomStocked").checked,
       roomParQty: category === "비급여" && document.getElementById("productRoomStocked").checked

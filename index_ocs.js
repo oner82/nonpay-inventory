@@ -7,7 +7,7 @@
   const protectedLink = c => ['select','hold','ledger-pending','ledger-direct','ledger-select','usage-only','direct'].includes(c?.linkPolicy);
   const multiRow = row => ['packs','selection'].includes(row?.mode);
   const chosenItems = row => row.mode === 'packs' ? row.packItems : row.selectedItems;
-  const supportedProduct = p => p && p.active !== false && ['비급여', 'PURCHASE'].includes(p.category);
+  const supportedProduct = p => p && p.active !== false && ['비급여', 'PURCHASE', '약물'].includes(p.category);
   const isPackOrder = row => /마취\s*시간/.test(row.name || '') && /수술\s*팩/.test(row.name || '');
   const packCodes = new Set([
     'H3000013', 'H3000066', 'H3000067', 'H3000065', 'H4000556',

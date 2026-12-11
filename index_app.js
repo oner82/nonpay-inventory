@@ -794,7 +794,7 @@ const normalizeState = (data) => ({
   backupVersions: Array.isArray(data?.backupVersions) ? data.backupVersions : []
 });
 
-const PRODUCT_CATEGORIES = ["비급여", "PURCHASE", "인체조직", "ANCHOR", "URO_LANDING", "GS_LANDING", "IMPLANT"];
+const PRODUCT_CATEGORIES = ["비급여", "PURCHASE", "약물", "인체조직", "ANCHOR", "URO_LANDING", "GS_LANDING", "IMPLANT"];
 // 환자정보 대신 비식별 케이스 번호(수술실-순서, 예: "1-1")를 쓴다.
 const CASE_ROOM_COUNT = 10;
 const caseRoomText = (item) => String(item?.caseRoom || "").trim();
@@ -950,6 +950,7 @@ const receiptProductMeta = (receipt) => {
   ].filter(Boolean).join(" · ");
 };
 const receiptTypeLabel = (receipt) => {
+  if (receipt?.type === "purchase" && (receiptProduct(receipt)?.category || receipt.category) === "약물") return "약물";
   if (receipt?.type === "purchase") return "구매재료";
   if (receipt?.type === "landing") return "랜딩";
   if (receipt?.type === "landingCarryover") return "이월 랜딩";
@@ -963,7 +964,8 @@ const receiptSortValue = (receipt) => {
   return Number.isNaN(time) ? 0 : time;
 };
 const receiptHistoryTypeMatches = (receipt, type = "") => {
-  if (type === "purchase") return receipt?.type === "purchase";
+  if (type === "medication") return receipt?.type === "purchase" && (receiptProduct(receipt)?.category || receipt.category) === "약물";
+  if (type === "purchase") return receipt?.type === "purchase" && (receiptProduct(receipt)?.category || receipt.category) !== "약물";
   if (type === "landing") return ["landing", "landingCarryover", "landingCancelled"].includes(receipt?.type);
   if (type === "loan") return receipt?.type === "loan";
   if (type === "nonpay") return !receipt?.type || receipt?.type === "nonpay";
@@ -2063,6 +2065,7 @@ const productItem = (item, options = {}) => {
   const detail = [
     `분류: ${escapeHtml(productCategoryLabel(item.category))}`,
     item.orderCode ? `코드: ${escapeHtml(item.orderCode)}` : "",
+    item.medicationCode ? `약품·처방코드: ${escapeHtml(item.medicationCode)} · 청구코드: ${escapeHtml(item.billingCode || item.medicationCode)}` : "",
     item.company ? `업체: ${escapeHtml(item.company)}` : "",
     item.subcategory ? `세부: ${escapeHtml(item.subcategory)}` : "",
     vendorManaged ? "업체관리 · 재고차감 제외" : "",
@@ -2319,7 +2322,7 @@ const landingUsageLines = (includeReceived = true) => {
     }, new Map());
     return Array.from(counts.entries()).map(([productId, qty]) => {
     const product = productById(productId);
-    if (!product || productCategory(product.category) === "비급여" || isPurchaseProduct(product)) return null;
+    if (!product || ["비급여", "약물"].includes(productCategory(product.category)) || isPurchaseProduct(product)) return null;
     // 업체관리품은 업체가 장부를 관리하므로 랜딩 입고 확인 대상에서 제외한다.
     if (isVendorManagedProduct(product)) return null;
     const receipt = received.get(landingReceiptKey(usage.id, productId));

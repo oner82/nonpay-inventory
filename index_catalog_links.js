@@ -7,7 +7,8 @@
   function apply(state, file, actor, at) {
     if (actor?.role !== 'admin') throw Error('관리자만 연결을 반영할 수 있습니다.');
     if (file?.format !== 'ocs-confirmed-links-v1' || !Array.isArray(file.entries) || !file.entries.length || file.entries.length>150) throw Error('확인된 연결 파일 형식을 확인해 주세요.');
-    const next=copy(state),seen=new Set(),changed=[],productChanges=[];
+    const medications=file.medications ? window.ORMedications.apply(state,file.medications,actor,at) : null;
+    const next=medications ? medications.state : copy(state),seen=new Set(),changed=[],productChanges=[];
     if(file.productUpdates && (!Array.isArray(file.productUpdates)||file.productUpdates.length>50))throw Error('제품 수정 목록 형식 오류');
     for(const change of file.productUpdates||[]){
       const product=next.products.find(p=>p.id===change.id),patch=change.patch;
@@ -43,7 +44,7 @@
       Object.assign(item,copy(p),{updatedAt:at,updatedBy:copy(actor),linkChanges:[...(item.linkChanges||[]),{at,by:copy(actor),before,after:copy(p)}]});
       changed.push(entry.code);
     }
-    return {state:next,changed,productChanges};
+    return {state:next,changed,productChanges,medicationChanges:medications ? [...medications.created,...medications.settings] : []};
   }
   function label(c,products){
     const names=ids=>ids.map(id=>{const p=products.find(x=>x.id===id);return p?`${p.orderCode||''} ${p.name}`.trim():'제품 확인 필요';}).join(' / ');

@@ -6,8 +6,8 @@
 //     data-app-version="date"  → "v1.9.0 · 2026-07-07" (로그인 화면용)
 //     data-app-version="short" → "v1.9.0"              (앱 헤더용)
 (function () {
-  const VERSION = "2.24.0";
-  const RELEASE_DATE = "2026-11-19";
+  const VERSION = "2.25.0";
+  const RELEASE_DATE = "2026-12-11";
 
   window.OR_APP_VERSION = VERSION;
   window.OR_APP_VERSION_DATE = RELEASE_DATE;

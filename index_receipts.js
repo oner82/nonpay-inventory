@@ -43,7 +43,7 @@
 
 const landingCarryoverProducts = () => state.products
   .filter(item => item.active !== false)
-  .filter((item) => productCategory(item.category) !== "비급여" && !window.ORPurchase.isPurchase(item) && !isVendorManagedProduct?.(item))
+  .filter((item) => !["비급여", "약물"].includes(productCategory(item.category)) && !window.ORPurchase.isPurchase(item) && !isVendorManagedProduct?.(item))
   .slice()
   .sort((a, b) => productDisplaySort(productCategory(a.category))(a, b) || byName(a, b));
 
@@ -52,9 +52,9 @@ const nonpayReceiptProducts = () => state.products
   .filter((item) => productCategory(item.category) === "비급여")
   .slice()
   .sort(productDisplaySort("비급여"));
-const purchaseReceiptProducts = () => state.products
+const purchaseReceiptProducts = (medication = false) => state.products
   .filter(item => item.active !== false)
-  .filter((item) => window.ORPurchase.isPurchase(item))
+  .filter((item) => medication ? item.category === "약물" : window.ORPurchase.isPurchase(item))
   .slice().sort(byName);
 
 const renderReceipts = () => {
@@ -62,18 +62,21 @@ const renderReceipts = () => {
   const canEnterLanding = canManageLandingReceipts();
   const canViewReceiptHistory = canManageReceipts();
   const allowedReceiptViews = [
-    ...(canEnterReceipts ? ["nonpay", "purchase"] : []),
+    ...(canEnterReceipts ? ["nonpay", "purchase", "medication"] : []),
     ...(canEnterLanding ? ["landing"] : []),
     ...(canViewReceiptHistory ? ["history"] : []),
     ...(canEnterReceipts ? ["loan"] : [])
   ];
   const activeReceiptView = context.getCurrentReceiptView();
   const receiptView = allowedReceiptViews.includes(activeReceiptView) ? activeReceiptView : allowedReceiptViews[0];
+  const medicationView = receiptView === "medication";
+  const ordinaryLabel = medicationView ? "약물" : "구매재료";
   return `
   <section class="grid">
     <div class="receipt-tabs">
       ${canEnterReceipts ? `<button class="receipt-tab ${receiptView === "nonpay" ? "active" : ""}" data-receipt-view="nonpay" type="button">비급여 입고관리</button>` : ""}
       ${canEnterReceipts ? `<button class="receipt-tab ${receiptView === "purchase" ? "active" : ""}" data-receipt-view="purchase" type="button">구매재료 입고</button>` : ""}
+      ${canEnterReceipts ? `<button class="receipt-tab ${medicationView ? "active" : ""}" data-receipt-view="medication" type="button">약물 입고</button>` : ""}
       ${canEnterLanding ? `<button class="receipt-tab ${receiptView === "landing" ? "active" : ""}" data-receipt-view="landing" type="button">랜딩 입고관리</button>` : ""}
       ${canViewReceiptHistory ? `<button class="receipt-tab ${receiptView === "history" ? "active" : ""}" data-receipt-view="history" type="button">입고내역</button>` : ""}
       ${canEnterReceipts ? `<button class="receipt-tab ${receiptView === "loan" ? "active" : ""}" data-receipt-view="loan" type="button">타부서 대여</button>` : ""}
@@ -96,16 +99,16 @@ const renderReceipts = () => {
         <div class="actions"><button type="submit">비급여 입고 저장</button></div>
       </form>
     ` : ""}
-    ${receiptView === "purchase" ? `
+    ${receiptView === "purchase" || medicationView ? `
       <form class="card receipt-wide" id="purchaseReceiptForm">
-        <h2>구매재료 입고 등록</h2>
-        <p class="helper">구매팀에서 도착한 수량을 저장하면 해당 창고 현재고에 더해집니다.</p>
+        <h2>${ordinaryLabel} 입고 등록</h2>
+        <p class="helper">${medicationView ? "약제부에서 받은 약물을 실물 개수로 입력하세요. 현재고 미확정 품목은 실사 확정 전까지 입고·사용량만 기록합니다." : "구매팀에서 도착한 수량을 저장하면 해당 창고 현재고에 더해집니다."}</p>
         <label for="purchaseReceiptProduct">제품 선택</label>
-        <select id="purchaseReceiptProduct" required><option value="">구매재료를 선택하세요</option>${purchaseReceiptProducts().map((item) => `<option value="${item.id}">${escapeHtml(item.orderCode || "코드 미등록")} / ${escapeHtml(item.name)} / ${escapeHtml(window.ORPurchase.stockText(item))}</option>`).join("")}</select>
+        <select id="purchaseReceiptProduct" required><option value="">입고할 제품을 선택하세요</option>${purchaseReceiptProducts(medicationView).map((item) => `<option value="${item.id}">${escapeHtml(item.medicationCode || item.orderCode || "코드 미등록")} / ${escapeHtml(item.name)} / ${escapeHtml(window.ORPurchase.stockText(item))}</option>`).join("")}</select>
         <p id="purchaseReceiptUnit" class="helper">제품 선택 후 입고 단위를 확인하세요.</p>
-        <div class="row two"><div><label for="purchaseReceiptDate">입고일</label><input id="purchaseReceiptDate" type="date" value="${today()}" required></div><div><label for="purchaseReceiptQty">입고 수량 (신청 단위)</label><input id="purchaseReceiptQty" type="number" min="1" step="1" value="1" required></div></div>
+        <div class="row two"><div><label for="purchaseReceiptDate">입고일</label><input id="purchaseReceiptDate" type="date" value="${today()}" required></div><div><label for="purchaseReceiptQty">입고 수량 (${medicationView ? "실물 개수" : "신청 단위"})</label><input id="purchaseReceiptQty" type="number" min="1" step="1" value="1" required></div></div>
         <label for="purchaseReceiptMemo">메모</label><textarea id="purchaseReceiptMemo" class="memo-input" placeholder="발주번호 등(선택)"></textarea>
-        <div class="actions"><button type="submit">구매재료 입고 저장</button></div>
+        <div class="actions"><button type="submit">${ordinaryLabel} 입고 저장</button></div>
       </form>
     ` : ""}
     ${receiptView === "loan" ? `
@@ -160,6 +163,7 @@ const renderReceipts = () => {
         <div class="receipt-history-tabs">
           <button class="receipt-history-tab ${receiptHistoryType === "nonpay" ? "active" : ""}" type="button" data-receipt-history-type="nonpay">비급여</button>
           <button class="receipt-history-tab ${receiptHistoryType === "purchase" ? "active" : ""}" type="button" data-receipt-history-type="purchase">구매재료</button>
+          <button class="receipt-history-tab ${receiptHistoryType === "medication" ? "active" : ""}" type="button" data-receipt-history-type="medication">약물</button>
           <button class="receipt-history-tab ${receiptHistoryType === "landing" ? "active" : ""}" type="button" data-receipt-history-type="landing">랜딩</button>
           <button class="receipt-history-tab ${receiptHistoryType === "loan" ? "active" : ""}" type="button" data-receipt-history-type="loan">타부서 대여</button>
         </div>
@@ -365,7 +369,7 @@ const bindReceipts = () => {
     }
     const productId = document.getElementById("purchaseReceiptProduct").value;
     const product = productById(productId);
-    if (!product || !window.ORPurchase.isPurchase(product)) return;
+    if (!product || !(product.category === "약물" || window.ORPurchase.isPurchase(product))) return;
     const orderQty = Number(document.getElementById("purchaseReceiptQty").value);
     const unitsPerOrder = window.ORPurchase.factor(product);
     if (!unitsPerOrder || !Number.isSafeInteger(orderQty) || orderQty < 1) return alert('신청 단위와 입고 수량을 확인해 주세요.');
@@ -377,7 +381,7 @@ const bindReceipts = () => {
     const button = event.submitter;
     button.disabled = true;
     try {
-      const saved = await saveState('구매재료 입고 저장 완료', { apply: s => {
+      const saved = await saveState(product.category === "약물" ? '약물 입고 저장 완료' : '구매재료 입고 저장 완료', { apply: s => {
         if (!s.products.some(p => p.id === productId && p.active !== false)) throw new Error('제품이 삭제되었습니다.');
         if (!s.receipts.some(r => r.id === receipt.id)) s.receipts.push(receipt);
       }});

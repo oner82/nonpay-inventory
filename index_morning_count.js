@@ -32,7 +32,7 @@
     // 아침 실사: 실제 세어본 수량을 날짜별로 기록한다. 재고를 자동 보정하지 않는 기록 전용 화면.
     // 직전 실사값 + 그 이후 입고(±) − 오늘 실사값 = 그 사이 사용량(유추)을 계산해
     // OCS·앱 기록과 눈으로 대조하는 용도다. 저장은 입력(변경)한 품목만 병합한다.
-    const CATEGORY_ORDER = ["비급여", "인체조직", "ANCHOR", "GS_LANDING", "URO_LANDING", "IMPLANT"];
+    const CATEGORY_ORDER = ["비급여", "약물", "인체조직", "ANCHOR", "GS_LANDING", "URO_LANDING", "IMPLANT"];
 
     let countDate = "";
     const effectiveDate = () => countDate || today();
